@@ -1,0 +1,108 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-21T20:06:28Z"
+ },
+ "title": "Princess unicorn racing mockups",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 720,
+   "title": "Idea 1: Rainbow Meadow"
+  },
+  "StarlightSky.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 720,
+   "title": "Idea 2: Starlight Sky"
+  },
+  "CandyKingdom.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 720,
+   "title": "Idea 3: Candy Kingdom"
+  },
+  "StartScreen.dc.html": {
+   "x": 0,
+   "y": 1560,
+   "w": 1280,
+   "h": 720,
+   "title": "Start",
+   "is_interactive": true
+  },
+  "ChooseUnicorn.dc.html": {
+   "x": 1360,
+   "y": 1560,
+   "w": 1280,
+   "h": 720,
+   "title": "Choose your unicorn (tap to change)",
+   "is_interactive": true
+  },
+  "FinishLine.dc.html": {
+   "x": 2720,
+   "y": 1560,
+   "w": 1280,
+   "h": 720,
+   "title": "Finish",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "StarlightSky.dc.html",
+  "CandyKingdom.dc.html",
+  "StartScreen.dc.html",
+  "ChooseUnicorn.dc.html",
+  "FinishLine.dc.html"
+ ],
+ "notes": {
+  "ideas": {
+   "x": 0,
+   "y": -300,
+   "text": "Three ideas for the race",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "other": {
+   "x": 0,
+   "y": 1290,
+   "text": "The screens around it",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "how1": {
+   "x": 0,
+   "y": 780,
+   "w": 1000,
+   "text": "Seen from behind, like a kart race. Three friendly riders to overtake. Steer into the stars.",
+   "fill": "green",
+   "size": 44
+  },
+  "how2": {
+   "x": 1360,
+   "y": 780,
+   "w": 1000,
+   "text": "Seen from behind, no other riders. The unicorn has wings and glides through golden rings.",
+   "fill": "purple",
+   "size": 44
+  },
+  "how3": {
+   "x": 2720,
+   "y": 780,
+   "w": 1000,
+   "text": "Seen from above, so she can spot the bends early. Steer round the sleepy marshmallows.",
+   "fill": "pink",
+   "size": 44
+  }
+ },
+ "designSystems": []
+}

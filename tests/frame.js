@@ -1,0 +1,8 @@
+const G=require('./where');
+const http=require('http'),fs=require('fs'),{chromium}=require('playwright');
+const csp="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'";
+const s=http.createServer((q,r)=>{if(q.url==='/g'){r.setHeader('content-security-policy',csp);r.setHeader('content-type','text/html');r.end(fs.readFileSync(G.file))}else{r.setHeader('content-type','text/html');r.end('<body style="margin:0"><iframe sandbox="allow-scripts" src="/g" style="border:0;width:100vw;height:100vh">')}}).listen(0,'127.0.0.1',async()=>{
+const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:760,height:640}});p.setDefaultTimeout(8000);const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await p.goto('http://127.0.0.1:'+s.address().port);const f=p.frameLocator('iframe');await f.locator('#playBtn').click();await f.locator('#rider1').click();await p.waitForTimeout(200);await p.screenshot({path:'fr1.png'});await f.locator('#goBtn').click();await f.locator('#track'+(process.env.T||0)).click();await p.waitForTimeout(4200);
+const fr=p.frames()[1];const a=await fr.evaluate(()=>window.race.P.x);await p.keyboard.down('ArrowLeft');await p.waitForTimeout(400);const c=await fr.evaluate(()=>window.race.P.x);await p.keyboard.up('ArrowLeft');await p.waitForTimeout(3000);await p.screenshot({path:'fr2.png'});
+console.log('state',await fr.evaluate(()=>window.race.state),'left key moved',a.toFixed(2),'->',c.toFixed(2),'errors',errs)}catch(e){console.log('FAIL',e.message)}await b.close();s.close()});

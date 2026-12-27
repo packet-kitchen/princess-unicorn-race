@@ -1,0 +1,82 @@
+<main id="app" data-on="start">
+  <canvas id="cv" aria-hidden="true"></canvas>
+
+  <section id="play" hidden aria-label="Race">
+    <div class="pill" id="count"><svg viewBox="0 0 56 56" aria-hidden="true"><use href="#i-star"/></svg><div><b id="stars">0</b><i><i id="fill"></i></i></div></div>
+    <b id="place">4th</b>
+    <div class="pill" id="rings"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="14" fill="none" stroke="#e79a1c" stroke-width="7"/><circle cx="20" cy="20" r="14" fill="none" stroke="#ffcb3d" stroke-width="6"/></svg><b id="ringN">0</b></div>
+    <div class="pill" id="track" role="img" aria-label="How far along the track everyone is"><div><i id="done"></i><i class="dot" id="d2"></i><i class="dot" id="d1"></i><i class="dot" id="d0"></i><span id="me"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M13 35Q10 18 21 16L29 4L28 18Q37 26 34 30L25 29L26 35Z" fill="#4a2c5e"/></svg></span></div><svg viewBox="0 0 28 34" aria-hidden="true"><path d="M0 34V0L7 6L14 -6L21 6L28 0V34H18V24Q14 18 10 24V34Z" fill="#4a2c5e"/></svg></div>
+    <button type="button" id="pause" class="round" aria-label="Pause"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M11 6V30M25 6V30" stroke="#4a2c5e" stroke-width="9" stroke-linecap="round"/></svg></button>
+    <div id="say" aria-live="polite"></div>
+    <p id="hint" hidden>Hold an arrow to steer</p>
+    <button type="button" id="left" class="arrow" tabindex="-1" aria-label="Steer left"><svg viewBox="0 0 84 84" aria-hidden="true"><path d="M12 42L44 12V29H72V55H44V72Z"/></svg></button>
+    <button type="button" id="right" class="arrow" tabindex="-1" aria-label="Steer right"><svg viewBox="0 0 84 84" aria-hidden="true"><path d="M72 42L40 12V29H12V55H40V72Z"/></svg></button>
+  </section>
+
+  <section id="start" class="screen">
+    <svg id="startBack" class="back" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">BACKDROP</svg>
+    <h1>Princess Unicorn Race</h1>
+    <svg id="hero" viewBox="-24 0 640 560" role="img" aria-label="A princess riding a unicorn"></svg>
+    <button type="button" id="playBtn" class="big"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#i-go"/></svg>Play</button>
+    <button type="button" class="round sound" aria-label="Sound is on"><svg viewBox="0 0 42 42" aria-hidden="true"><use href="#i-sound"/></svg></button>
+    <p id="version"></p>
+  </section>
+
+  <section id="who" class="screen" hidden>
+    <h1>Who is riding?</h1>
+    <div id="names" class="cards"></div>
+    <button type="button" id="homeWho" class="big small plain"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+  </section>
+
+  <section id="dress" class="screen" hidden>
+    <div class="booth"><button type="button" id="shopDress" class="big small gold"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#i-bag"/></svg>Shop<span class="cash"><svg viewBox="0 0 56 56" aria-hidden="true"><use href="#i-star"/></svg><b class="purse">0</b></span></button><svg id="model" viewBox="-24 0 640 598" role="img" aria-label="Your princess on her unicorn"></svg></div>
+    <div id="closet">
+      <h1 id="ready">Get ready!</h1>
+      <h2 id="l1">Unicorn</h2><div class="row" id="mane" role="group" aria-labelledby="l1"></div>
+      <h2 id="l2">Dress</h2><div class="row" id="gown" role="group" aria-labelledby="l2"></div>
+      <h2 id="l3">Princess</h2><div class="row" id="hair" role="group" aria-labelledby="l3"></div>
+      <div class="ends"><button type="button" id="back" class="big small plain">Change rider</button><button type="button" id="goBtn" class="big"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#i-go"/></svg>Next</button></div>
+    </div>
+  </section>
+
+  <section id="shop" class="screen" hidden>
+    <div class="booth"><p class="cash"><svg viewBox="0 0 56 56" aria-hidden="true"><use href="#i-star"/></svg><b class="purse">0</b></p><svg id="tryOn" viewBox="-24 0 640 598" role="img" aria-label="Your princess trying things on"></svg><div id="party" aria-hidden="true"></div><p id="tag" hidden></p></div>
+    <div id="counter">
+      <h1 id="shopTitle">Shop</h1>
+      <div id="tabs" role="group" aria-label="Shelves"></div>
+      <h2 id="shelfName"></h2>
+      <div id="goods" role="group" aria-labelledby="shelfName"></div>
+      <div class="ends"><button type="button" id="shopDone" class="big small plain">Done</button><p id="tip" aria-live="polite"></p><button type="button" id="buy" class="big small" hidden>Buy <svg viewBox="0 0 56 56" aria-hidden="true"><use href="#i-star"/></svg><span id="cost"></span></button></div>
+    </div>
+  </section>
+
+  <section id="where" class="screen" hidden>
+    <h1>Pick a track</h1>
+    <div id="places" class="cards"></div>
+    <button type="button" id="backDress" class="big small plain">Back</button>
+  </section>
+
+  <section id="end" class="screen" hidden>
+    <div class="rays" aria-hidden="true"></div><div id="paper" aria-hidden="true"></div>
+    <h1 id="title">You did it!</h1>
+    <p class="score"><b id="rank"></b><span><svg viewBox="0 0 56 56" aria-hidden="true"><use href="#i-star"/></svg><b id="got"></b></span><em id="record"></em></p>
+    <svg id="podium" viewBox="110 110 1060 532" role="img" aria-label="Celebrating at the finish"></svg>
+    <div class="ends"><button type="button" id="swap" class="big small plain">Riders</button><button type="button" id="change" class="big small plain">Dress up</button><button type="button" id="others" class="big small plain">Tracks</button><button type="button" id="shopEnd" class="big small gold"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#i-bag"/></svg>Shop<span class="cash"><svg viewBox="0 0 56 56" aria-hidden="true"><use href="#i-star"/></svg><b class="purse">0</b></span></button><button type="button" id="again" class="big small"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#i-go"/></svg>Race again</button></div>
+  </section>
+
+  <section id="menu" hidden role="dialog" aria-modal="true" aria-label="Paused">
+    <div><h1>Paused</h1>
+      <button type="button" id="keep" class="big small"><svg viewBox="0 0 44 44" aria-hidden="true"><use href="#i-go"/></svg>Keep going</button>
+      <button type="button" id="restart" class="big small plain">Start again</button>
+      <button type="button" id="homeMenu" class="big small plain"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+      <button type="button" class="round sound" aria-label="Sound is on"><svg viewBox="0 0 42 42" aria-hidden="true"><use href="#i-sound"/></svg></button></div>
+  </section>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <g id="i-star">STAR</g>
+    <path id="i-go" d="M12 8L36 22L12 36Z" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+    <g id="i-bag"><path d="M7 15H37L34 40H10Z" fill="#7a1f5c"/><path d="M15 19V13Q15 5 22 5T29 13V19" fill="none" stroke="#7a1f5c" stroke-width="4" stroke-linecap="round"/><path d="M22 20l2.60 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="#ffd84d"/></g>
+    <path id="i-home" d="M5 18L18 6L31 18M9 17V30H27V17" fill="none" stroke="#7a1f5c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="i-sound"><path d="M6 16H13L22 8V34L13 26H6Z" fill="#7a1f5c" stroke="#7a1f5c" stroke-width="4" stroke-linejoin="round"/><path class="waves" d="M29 14Q34 21 29 28M34 9Q42 21 34 33" fill="none" stroke="#7a1f5c" stroke-width="4" stroke-linecap="round"/><path class="cross" d="M29 15L39 27M39 15L29 27" fill="none" stroke="#7a1f5c" stroke-width="4" stroke-linecap="round"/></g>
+  </defs></svg>
+</main>
