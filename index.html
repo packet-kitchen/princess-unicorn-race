@@ -71,8 +71,8 @@ button:focus-visible{outline:max(3px,.3em) solid #4a2c5e;outline-offset:3px}
 .tall #playBtn{left:50%;top:auto;bottom:1.2em;transform:translateX(-50%);font-size:4.4em}
 .tall #start .round{top:auto;bottom:3.4em}
 
-#version{position:absolute;left:50%;bottom:.7em;transform:translateX(-50%);padding:.35em .9em .25em;border-radius:2em;background:rgba(255,255,255,.8);color:var(--ink);font-size:max(13px,1.05em)}
-.tall #version{bottom:.8em}
+#version{white-space:nowrap;position:absolute;left:50%;bottom:.7em;transform:translateX(-50%);padding:.35em .9em .25em;border-radius:2em;background:rgba(255,255,255,.8);color:var(--ink);font-size:max(13px,1.05em)}
+.tall #version{bottom:.8em;padding-inline:.4em}
 
 /* who is riding */
 #who,#where{background:#ffd3e4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2em;padding:1.5em}
@@ -570,7 +570,7 @@ const THINGS = new Map(SHELVES.flatMap(s => s.things.map(t => [t.id, { ...t, slo
 const look = (m, d, h) => ({ ...BASE, ...MANES[m], ...DRESSES[d], ...HAIRS[h] });
 const ORANGE = { ...BASE, ...HAIRS[2], mane: ['#ff9a3d', '#ffd84d', '#ff7a59'], dress: '#f59a1c', dress2: '#ffc55c', trim: '#fff2d4' };
 
-const VERSION = 6;                    // shown on the start screen: add 1 with every update
+const VERSION = 7;                    // shown on the start screen: add 1 with every update
 const RIDERS = ['Amy', 'Roma'];       // who can ride; each keeps her own outfit and best score
 
 const KEY = 'princess-unicorn-race';
@@ -580,7 +580,9 @@ const whole = (v, max = 99999) => Number.isInteger(v) && v >= 0 && v <= max ? v 
 function tidy(o, i) {
   const own = [...THINGS.keys()].filter(id => Array.isArray(o.own) && o.own.includes(id)), got = {}, wear = {}, dress = whole(o.dress, DRESSES.length - 1);
   // versions 3 and 4 had no shop: start her off with the stars of her best races
-  const earned = o.got && typeof o.got === 'object' ? o.got : { gift: whole(o.best) + whole(o.sky) };
+  const earned = o.got && typeof o.got === 'object' ? { ...o.got } : { gift: whole(o.best) + whole(o.sky) };
+  // two devices that could not reach each other may have spent the same stars: let her off, or new stars would seem to vanish
+  const short = own.reduce((a, id) => a + THINGS.get(id).price, 0) - Object.values(earned).reduce((a, v) => a + whole(v), 0); if (short > 0) earned.free = whole(earned.free) + short;
   for (const k of Object.keys(earned).sort()) if (whole(earned[k])) got[k] = earned[k];
   for (const { slot } of SHELVES) { const id = o.wear && o.wear[slot]; if (own.includes(id) && THINGS.get(id).slot === slot) wear[slot] = id; }
   return { mane: whole(o.mane, 3), dress: dress < FREE || own.includes(DRESSES[dress].id) ? dress : i, hair: whole(o.hair, 3), best: whole(o.best), sky: whole(o.sky), candy: whole(o.candy), got, own, wear, at: whole(o.at, 1e14) };
@@ -591,6 +593,8 @@ try {
   if (/^[a-z0-9]{1,8}$/.test(old.dev)) save.dev = old.dev;
   if (Array.isArray(old.riders)) { save.who = whole(old.who, RIDERS.length - 1); save.riders = save.riders.map((r, i) => old.riders[i] ? tidy(old.riders[i], i) : r); }
   else if ('dress' in old) save.riders[0] = tidy({ ...old, best: 0, got: {} }, 0);   // versions 1 and 2 had one outfit and no names
+  // the first purse of a device counts as that device's own, so that the first purses of two devices add up
+  save.riders = save.riders.map((r, i) => { if (!r.got.gift) return r; const got = { ...r.got, ['g' + save.dev]: r.got.gift }; delete got.gift; return tidy({ ...r, got }, i); });
 } catch (e) { /* private mode: play on without saving */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* same */ } };
 const me = () => save.riders[save.who], myName = () => RIDERS[save.who];
@@ -598,34 +602,60 @@ const keep = () => { store(); backUpSoon(); }, changed = () => { me().at = Date.
 const purse = (r = me()) => Math.max(0, Object.values(r.got).reduce((a, b) => a + b, 0) - r.own.reduce((a, id) => a + THINGS.get(id).price, 0));
 const mine = (r = me()) => ({ ...look(r.mane, r.dress, r.hair), ...r.wear });
 
-/* ---------- A second copy of the save in the player's own claude.ai storage, for when a browser forgets or she
-   changes device. The game never waits for it, and plays the same where there is none ---------- */
-let far = null, busyFar = false, moreFar = false, farTimer = 0;
-const backUpSoon = () => { if (far) { clearTimeout(farTimer); farTimer = setTimeout(backUp, 1200); } };
+/* ---------- The shared copy of the save, so that every device has the same stars and things. It is on the home server
+   that serves the game (server/unicorn_progress.py), or, on claude.ai, in the player's own storage there. The game never waits
+   for it, and plays on with the copy in this browser where there is none ---------- */
+let far = null, farHome = false, busyFar = false, moreFar = false, farTimer = 0, farLast = 0;
+const backUpSoon = (wait = 400) => { if (far) { clearTimeout(farTimer); farTimer = setTimeout(backUp, wait); } };
+// Has another device done something? Asked whenever she comes to a screen where it shows
+const lookFar = () => { if (far && !document.hidden && Date.now() - farLast > 3000) backUpSoon(30); };
+const farSays = text => { $('version').textContent = 'Version ' + VERSION + (text ? ' · ' + text : ''); };
 // Two copies of one rider become one: nothing she earned or bought is lost, and the newest outfit wins
 function blend(a, b, i) {
   const got = { ...a.got }; for (const k of Object.keys(b.got)) got[k] = Math.max(got[k] || 0, b.got[k]);
   return tidy({ ...(b.at > a.at ? b : a), best: Math.max(a.best, b.best), sky: Math.max(a.sky, b.sky), candy: Math.max(a.candy, b.candy), got, own: [...a.own, ...b.own] }, i);
 }
+// far(riders) hands over this device's copy and gives back what is stored now, with it added
 async function backUp() {
-  if (!far) return; if (busyFar) { moreFar = true; return; } busyFar = true;
+  if (!far) return; if (busyFar) { moreFar = true; return; } busyFar = true; moreFar = false; clearTimeout(farTimer); farLast = Date.now();
   try {
-    do {
-      moreFar = false; const snap = await far.get();
-      if (snap.metadata && snap.metadata.fromCache) { clearTimeout(farTimer); farTimer = setTimeout(backUp, 30000); break; }   // not sure yet what is stored there: never write over it
-      const body = snap.exists ? snap.data() : null, there = RIDERS.map((n, i) => body && Array.isArray(body.riders) && body.riders[i] ? tidy(body.riders[i], i) : null);
-      const before = JSON.stringify(save.riders); save.riders = save.riders.map((r, i) => there[i] ? blend(r, there[i], i) : tidy(r, i));
+    for (let n = 0; n < 4; n++) {
+      const stored = await far(JSON.parse(JSON.stringify(save.riders))), there = RIDERS.map((r, i) => stored[i] ? tidy(stored[i], i) : null);
+      const before = JSON.stringify(save.riders); save.riders = save.riders.map((r, i) => there[i] ? blend(r, there[i], i) : r);
       const now = JSON.stringify(save.riders); if (now !== before) { store(); refresh(); }
-      if (now !== JSON.stringify(there) && save.riders.some(r => r.at || Object.keys(r.got).length)) await far.set({ riders: JSON.parse(now) });
-    } while (moreFar);
-  } catch (e) { /* offline, or not allowed to save there: the copy in this browser carries on */ } finally { busyFar = false; }
+      if (now === JSON.stringify(there)) break;                    // the same on both sides
+    }
+    farSays('shared with all devices');
+  } catch (e) { farSays('sharing is waiting'); farTimer = setTimeout(backUp, 20000); } finally { busyFar = false; }   // she plays on; it is sent later
+  if (moreFar) backUpSoon();
 }
-async function findBackUp() {
+const ask = async body => {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
   try {
-    const c = window.claude; if (!c || !c.use) return;
-    const [db, user] = await Promise.all([c.use('db'), c.use('user')]), id = db && user && await user.id();
-    if (id) { far = db.doc(`data/users/${id}/game`); backUp(); }
-  } catch (e) { /* no storage here */ }
+    const r = await fetch('unicorn-race-progress', { cache: 'no-store', signal: stop.signal, ...body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true } });
+    if (r.status === 404 || r.status === 501 || r.ok && !(r.headers.get('Content-Type') || '').includes('json')) return null;   // a web server without the add-on
+    if (!r.ok) throw new Error(r.status); const got = await r.json(); if (!Array.isArray(got.riders)) throw new Error('not a save'); return got.riders;
+  } finally { clearTimeout(t); }
+};
+async function findFar() {
+  try {
+    const c = window.claude;
+    if (c && c.use) {
+      const [db, user] = await Promise.all([c.use('db'), c.use('user')]), id = db && user && await user.id(); if (!id) return farSays('saved on this device');
+      const doc = db.doc(`data/users/${id}/game`);
+      far = async riders => {
+        const snap = await doc.get(); if (snap.metadata && snap.metadata.fromCache) throw new Error('not sure yet');   // never write over what may be there
+        const body = snap.exists ? snap.data() : null, there = riders.map((r, i) => body && Array.isArray(body.riders) && body.riders[i] ? tidy(body.riders[i], i) : null);
+        const both = riders.map((r, i) => there[i] ? blend(r, there[i], i) : r);
+        if (JSON.stringify(both) !== JSON.stringify(there) && both.some(r => r.at || Object.keys(r.got).length)) await doc.set({ riders: both });
+        return both;
+      };
+    } else if (location.protocol.startsWith('http')) {
+      let there; try { there = await ask(); } catch (e) { farSays('sharing is waiting'); setTimeout(findFar, 20000); return; }   // the server is starting, or the Wi-Fi is away
+      if (!there) return farSays('saved on this device'); farHome = true; far = async riders => { const now = await ask({ riders }); if (!now) throw new Error('gone'); return now; };
+    } else return farSays('saved on this device');
+    backUp();
+  } catch (e) { farSays('saved on this device'); }
 }
 // A friend never wears the same dress as the player
 const friendsLooks = () => [me().dress === 4 ? { ...ORANGE, ...DRESSES[1] } : ORANGE, me().dress === 2 ? look(1, 0, 1) : look(2, 2, 1), me().dress === 3 ? look(1, 1, 3) : { ...look(0, 3, 3), mane: ['#3fbf8f', '#a5ecc8', '#2a9d8f'] }];
@@ -1177,7 +1207,7 @@ function bar() {
   const pc = Math.max(0, Math.min(1, P.z / FIN)) * 100; $('done').style.width = $('me').style.left = pc + '%';
   friends.forEach((f, i) => { const d = f.z - P.z, em = Math.max(-1, Math.min(1, d * 1.5)) * 2 + d * .55; dots[i].style.left = `clamp(0%, calc(${pc}% + ${em}em), 100%)`; });
 }
-function go(name) { app.dataset.on = name; for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== name; for (const e of document.querySelectorAll('.purse')) e.textContent = purse(); play.hidden = name !== 'race'; $('menu').hidden = true; letGo(); }
+function go(name) { app.dataset.on = name; for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== name; for (const e of document.querySelectorAll('.purse')) e.textContent = purse(); play.hidden = name !== 'race'; if (name !== 'race') lookFar(); $('menu').hidden = true; letGo(); }
 let wearing = ''; const ready = {};
 const prepare = n => ready[n] ||= [scenerySprites, skySprites, candySprites][n]().catch(e => { ready[n] = null; throw e; });
 // While she chooses a rider and an outfit, get every track ready so that a race starts at once
@@ -1195,7 +1225,9 @@ function pause(on) {
   if (on && (state === 'race' || state === 'count')) { pause.was = state; state = 'paused'; music(false); letGo(); $('menu').hidden = false; $('keep').focus(); }
   else if (!on && state === 'paused') { state = pause.was; $('menu').hidden = true; if (state === 'race') music(true); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); if (farTimer) backUp(); } else lookFar(); });
+addEventListener('online', () => backUpSoon(500));
+setInterval(() => { if (farHome && app.dataset.on !== 'race') lookFar(); }, 10000);
 function home() { state = 'menu'; music(false); $('hero').innerHTML = sideView(mine()); go('start'); }
 function tracks() {
   $('places').innerHTML = TRACKS.map((t, i) => `<button type="button" id="track${i}" class="${t.cls}"><svg viewBox="0 0 320 190" aria-hidden="true">${trackPicture(i)}</svg><b>${t.name}</b></button>`).join('');
@@ -1298,7 +1330,7 @@ function closet() {
 
 /* ---------- Start up ---------- */
 $('playBtn').onclick = () => { sound('tap'); chooser(); prepareAll(); };
-$('version').textContent = 'Version ' + VERSION;
+farSays('');
 $('goBtn').onclick = () => { sound('tap'); tracks(); }; $('others').onclick = tracks; $('backDress').onclick = () => { closet(); go('dress'); };
 $('shopEnd').onclick = () => openShop('end'); $('shopDress').onclick = () => openShop('dress'); $('buy').onclick = buy; $('shopDone').onclick = leaveShop;
 $('again').onclick = race; $('restart').onclick = race;
@@ -1307,7 +1339,7 @@ $('homeMenu').onclick = $('homeWho').onclick = home; $('back').onclick = $('swap
 $('pause').onclick = () => pause(true); $('keep').onclick = () => pause(false);
 for (const b of document.querySelectorAll('.sound')) b.onclick = () => { mute(!muted); sound('tap'); };
 buildRoad(); mute(false);              // every visit starts with the sound on
-$('hero').innerHTML = sideView(mine()); findBackUp();
+$('hero').innerHTML = sideView(mine()); findFar();
 new ResizeObserver(layout).observe(app); layout();
 let then = 0, slowFor = 0;
 function loop(now) {
@@ -1320,7 +1352,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.race = { get rings() { return rings; }, get purse() { return purse(); }, get track() { return track; }, get backedUp() { return !!far && !busyFar; }, get ringsHere() { return ringsHere; }, step, input, P, get items() { return items; }, get pads() { return pads; }, get state() { return state; }, get stars() { return stars; }, get place() { return place; }, get finishLine() { return FIN; }, draw, bar };
+window.race = { get rings() { return rings; }, get purse() { return purse(); }, get track() { return track; }, get shared() { return !!far && !busyFar; }, get ringsHere() { return ringsHere; }, step, input, P, get items() { return items; }, get pads() { return pads; }, get state() { return state; }, get stars() { return stars; }, get place() { return place; }, get finishLine() { return FIN; }, draw, bar };
 }
 </script>
 </body>

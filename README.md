@@ -30,6 +30,7 @@ Download [`index.html`](index.html) and open it in a browser. Everything is in t
 | `build.py` | Puts `src/`, the font and the start picture together into `index.html` |
 | `fonts/` | The Grandstander font and its licence |
 | `mockups/` | The first design ideas: pictures, the screens for the design canvas, and the Python that draws them |
+| `server/` | An add-on for a web server at home, so that all devices share the progress |
 | `tests/` | Checks that play the game by themselves |
 
 ## Change the game
@@ -41,7 +42,7 @@ Download [`index.html`](index.html) and open it in a browser. Everything is in t
    python3 build.py
    ```
 
-3. Run the checks (Node.js with Playwright and its Chromium):
+3. Run the checks (Node.js with Playwright and its Chromium, and Python 3):
 
    ```bash
    bash tests/run.sh
@@ -51,9 +52,23 @@ How easy it is to win is set near the top of `src/game.js`, under "Tuning". `tes
 
 The riders' names are in `RIDERS`, also in `src/game.js`.
 
-## Saving
+## Saving, and sharing between devices
 
-Stars, outfits and best scores are kept in the browser. Where the page runs as a claude.ai artifact with storage switched on, a second copy is kept in the player's own private storage there. Opened anywhere else, the game simply uses the browser.
+Every browser keeps its own copy of the stars, outfits, purchases and best scores. To have the same progress on every device, serve the game from a computer at home with the add-on in [`server/`](server/):
+
+1. Put `server/unicorn_progress.py` beside your Python web server and add the few lines that the top of that file shows. [`server/example_server.py`](server/example_server.py) is a complete small server with those lines in it:
+
+   ```bash
+   python3 server/example_server.py 8000 . ~/unicorn-progress
+   ```
+
+2. Open the game from that server on every device. The start screen then says "shared with all devices".
+
+What a device has already saved is added to the shared progress the first time it opens the game, as long as the address of the game (name or number, and port) is still the same. When the server cannot be reached the game plays on, and sends what is new later.
+
+There is no login, so this is for a home network and not for the internet. The server needs only Python 3.8 or newer. It keeps the progress in one file, `progress.json`, with a copy for each of the last 14 days it changed.
+
+Where the page runs as a claude.ai artifact with storage switched on, the shared copy is kept in the player's own storage there instead.
 
 ## Credits
 
